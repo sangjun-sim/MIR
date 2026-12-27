@@ -1,14 +1,11 @@
 import re
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 from pymatgen.core import Element
 
-# The constant is shared with the standalone VESTA tools, which import their folder as plain modules.
-sys.path.insert(0, str(Path(__file__).parent / "vesta"))
-from vesta_style import BOHR  # noqa: E402
+from .vesta.vesta_style import BOHR
 
 SHELLS = {"s": 1, "p": 3, "d": 5, "f": 7, "sp": 2, "sp2": 3, "sp3": 4, "sp3d": 5, "sp3d2": 6}
 L_SIZE = {0: 1, 1: 3, 2: 5, 3: 7, -1: 2, -2: 3, -3: 4, -4: 5, -5: 6}
