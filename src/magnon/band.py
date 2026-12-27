@@ -8,18 +8,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from src.magnon.lswt import magnon_energies, read_couplings
-from src.mft.convention import MIR, Convention
+from src.postprocess.convention import MIR, Convention
 
 
-def plot_band(folder, path, energy=None, figsize=(9, 6), fontsize=20, linewidth=2, xlabel=None,
-              ylabel="Energy (meV)", legend=None, output="magnon.png", couplings="j.csv", convention=None):
-    """Write the magnon band along path to output, and its numbers to the .csv of the same name, in folder."""
-    folder = Path(folder)
-    J, S, positions, lattice = read_couplings(folder / "mft.json", couplings,
-                                              Convention(*convention) if convention else MIR)
+def k_path(path, lattice):
+    """Return the points [k, 3], the distances along the path of every unbroken piece, and the ticks and labels."""
     points = 50                                            # between two corners
     t = np.arange(points)[:, None] / points
-    pieces, ticks, labels, end = [], [], [], 0             # pieces: (k, distance along the path)
+    kpts, pieces, ticks, labels, end = [], [], [], [], 0             # pieces: distances
 
     for connected, piece in itertools.groupby(path, key=bool):
         if not connected:
@@ -34,26 +30,42 @@ def plot_band(folder, path, energy=None, figsize=(9, 6), fontsize=20, linewidth=
             names = names[1:]
         ticks += list(x[::points][-len(names):])
         labels += names
-        pieces.append((k, x))
+        kpts.append(k)
+        pieces.append(x)
         end = x[-1]
-    
-    kpts = np.vstack([k for k, _ in pieces])
+
+    return np.vstack(kpts), pieces, ticks, labels
+
+
+def draw_path(file, pieces, ticks, labels, values, ylim, figsize, fontsize, linewidth, xlabel, ylabel, legend):
+    """Draw values[k, n] at the points of k_path."""
+    plt.rcParams.update({"font.size": fontsize})
+    fig, ax = plt.subplots(figsize=figsize, layout="constrained")
+    for corner in ticks:
+        ax.axvline(corner, color="gray", lw=1)
+    for x, y in zip(pieces, np.split(values, np.cumsum([len(x) for x in pieces])[:-1])):
+        lines = ax.plot(x, y, color="black", lw=linewidth)
+    ax.set_xticks(ticks, labels)
+    ax.set(xlim=(0, pieces[-1][-1]), ylim=ylim, xlabel=xlabel, ylabel=ylabel)
+    if legend:
+        ax.legend(lines[:1], [legend])
+    fig.savefig(file, dpi=300, transparent=True)
+
+
+def plot_band(folder, path, energy=None, figsize=(9, 6), fontsize=20, linewidth=2, xlabel=None,
+              ylabel="Energy (meV)", legend=None, output="magnon.png", couplings="j.csv", convention=None):
+    """Write the magnon band along path to output, and its numbers to the .csv of the same name, in folder."""
+    folder = Path(folder)
+    J, S, positions, lattice = read_couplings(folder / "mft.json", couplings,
+                                              Convention(*convention) if convention else MIR)
+    kpts, pieces, ticks, labels = k_path(path, lattice)
     energies = magnon_energies(J, S, positions, kpts)
     with open((folder / output).with_suffix(".csv"), "w", newline="") as f:
         csv.writer(f).writerows([["kx", "ky", "kz", *(f"E{m + 1}" for m in range(energies.shape[1]))],
                                  *np.hstack([kpts, energies])])
 
-    plt.rcParams.update({"font.size": fontsize})
-    fig, ax = plt.subplots(figsize=figsize, layout="constrained")
-    for corner in ticks:
-        ax.axvline(corner, color="gray", lw=1)
-    for (_, x), e in zip(pieces, np.split(energies, np.cumsum([len(k) for k, _ in pieces])[:-1])):
-        lines = ax.plot(x, e, color="black", lw=linewidth)
-    ax.set_xticks(ticks, labels)
-    ax.set(xlim=(0, end), ylim=energy, xlabel=xlabel, ylabel=ylabel)
-    if legend:
-        ax.legend(lines[:1], [legend])
-    fig.savefig(folder / output, dpi=300, transparent=True)
+    draw_path(folder / output, pieces, ticks, labels, energies, energy, figsize, fontsize, linewidth, xlabel, ylabel,
+              legend)
 
 
 def main(path):

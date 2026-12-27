@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.mft.convention import MIR, convert
+from src.postprocess.convention import MIR, convert
 from src.mft.symmetry import setup
 from src.mft.run import bands_and_spins, read_parameters, run
 from src.mft.j import all_bonds

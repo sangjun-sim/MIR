@@ -50,7 +50,7 @@ Put it in the same folder as `mft.json` and `j.csv`:
 | `legend`     | text of the legend                                                                   | no legend            |
 | `output`     | name of the figure; the extension sets the format (`.png`, `.pdf`, ...)              | `"magnon.png"`       |
 | `couplings`  | file with $J_{ij}$                                                                   | `"j.csv"`            |
-| `convention` | `[prefactor, count, spin]` of `couplings`, see section 4                             | `[1, 1, "moment/2"]` |
+| `convention` | `[prefactor, count, spin]` of `couplings`: the factor before the sum with its sign; 1 for a sum over $\langle ij\rangle$, 2 for $i\neq j$; $\lvert\mathbf S_i\rvert$ as a number (1 for unit vectors), `"moment"` ($\mu_B$) or `"moment/2"`. Always give it with a `couplings` in another convention | `[1, 1, "moment/2"]` |
 
 
 The $\mathbf k$ points are in units of the reciprocal lattice vectors of the cell in the `.win` file. For an antiferromagnet this is the magnetic cell, so the labels of the chemical cell do not apply directly.
