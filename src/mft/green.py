@@ -24,6 +24,7 @@ def Gkz(enk, psi, z):
 
 
 def Gij(Gk, kpts, cells):
-    """Return G[cell, i, m, s, j, m', s'] for all i, j: the sum of Gk = Gkz(enk, psi, z) over k."""
-    phase = np.exp(-2j * np.pi * cells @ kpts.T)           # [cell, k]
-    return np.tensordot(phase, Gk, axes=1) / len(kpts)
+    """Return the sum of Gk = Gkz(enk, psi, z) over k."""
+    kmesh = np.array([len(np.unique(k)) for k in kpts.T])
+    G = np.fft.fftn(Gk.reshape(*kmesh, *Gk.shape[1:]), axes=(0, 1, 2))   # every cell of the mesh at once
+    return G[tuple((cells % kmesh).T)] / len(kpts)
